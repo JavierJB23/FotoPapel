@@ -1,11 +1,9 @@
-"""Importación de documentos Word mediante un PDF intermedio local.
+"""Importación Word: motores de Office cuando existen y DOCX integrado sin Office.
 
-La fidelidad del documento es importante: no se reconstruyen sus párrafos ni sus
-imágenes con un renderizador parcial. Se pide al motor de Word/LibreOffice
-instalado en el equipo que exporte el documento completo a PDF. Revelo utiliza
-después el mismo lector PDF existente, a 300 ppp.
-
-No se ejecutan macros deliberadamente y nunca se altera el original.
+Para .docx se dispone de un motor de compatibilidad Python + ReportLab cuando
+no hay Microsoft Word ni LibreOffice. Un documento complejo puede diferir en
+maquetación; los .doc antiguos siguen necesitando un conversor externo.
+La conversión no altera nunca el original y no ejecuta macros.
 """
 from __future__ import annotations
 
@@ -56,7 +54,10 @@ try {{
 '''
     command = [powershell, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
                '-EncodedCommand', base64.b64encode(script.encode('utf-16le')).decode('ascii')]
-    result = subprocess.run(command, capture_output=True, timeout=timeout, check=False)
+    # No abrir una consola negra delante de Revelo en Windows.
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    result = subprocess.run(command, capture_output=True, timeout=timeout, check=False,
+                            creationflags=flags)
     if result.returncode != 0:
         raise RuntimeError('Microsoft Word no ha podido convertir este documento.')
 
@@ -80,12 +81,26 @@ def _word_via_libreoffice(source: Path, target: Path, timeout: int) -> None:
         profile_url = Path(profile).resolve().as_uri()
         cmd = [binary, f'-env:UserInstallation={profile_url}', '--headless',
                '--convert-to', 'pdf:writer_pdf_Export', '--outdir', str(target.parent), str(source)]
-        result = subprocess.run(cmd, capture_output=True, timeout=timeout, check=False)
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        result = subprocess.run(cmd, capture_output=True, timeout=timeout, check=False,
+                                creationflags=flags)
         made = target.parent / (source.stem + '.pdf')
         if result.returncode != 0 or not made.is_file():
             raise RuntimeError('LibreOffice no ha podido convertir este documento.')
         if made.resolve() != target.resolve():
             made.replace(target)
+
+
+def _word_installed() -> bool:
+    """Detecta Word COM sin lanzar PowerShell si el usuario no tiene Word."""
+    if sys.platform != 'win32':
+        return False
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, r'Word.Application\CLSID') as entry:
+            return bool(winreg.QueryValueEx(entry, None)[0])
+    except (ImportError, OSError):
+        return False
 
 
 def convert_word_to_pdf(source: Path, output_folder: Path, *, timeout: int = CONVERT_TIMEOUT) -> Path:
@@ -107,8 +122,13 @@ def convert_word_to_pdf(source: Path, output_folder: Path, *, timeout: int = CON
     target = folder / 'revelo_word.pdf'
     target.unlink(missing_ok=True)
 
-    attempts = ([_word_via_com, _word_via_libreoffice]
-                if sys.platform == 'win32' else [_word_via_libreoffice])
+    # Prioridad: motor completo del equipo. Si no está instalado, no iniciar
+    # PowerShell ni abrir una ventana negra: usar el conversor DOCX integrado.
+    attempts = []
+    if _word_installed():
+        attempts.append(_word_via_com)
+    if _libreoffice_binary():
+        attempts.append(_word_via_libreoffice)
     errors = []
     for converter in attempts:
         try:
@@ -122,11 +142,18 @@ def convert_word_to_pdf(source: Path, output_folder: Path, *, timeout: int = CON
             errors.append(str(exc))
             target.unlink(missing_ok=True)
 
-    if not _libreoffice_binary() and sys.platform != 'win32':
-        raise RuntimeError('Para importar Word necesitas LibreOffice instalado en este ordenador.')
-    if sys.platform == 'win32' and not _libreoffice_binary():
-        raise RuntimeError('No se pudo convertir el documento. Necesitas Microsoft Word instalado '
-                           '(o LibreOffice como alternativa). Comprueba que no esté protegido, '
-                           'dañado o bloqueado. Detalles: ' + '; '.join(errors))
-    raise RuntimeError('No se pudo convertir el documento Word. Comprueba que no esté protegido '
-                       'o dañado. Detalles: ' + '; '.join(errors))
+    if source.suffix.lower() == '.docx':
+        # Procesamiento completamente local, sin Word ni LibreOffice.
+        from revelo_docx_builtin import convert_docx_without_office
+        try:
+            return convert_docx_without_office(source, target)
+        except (ValueError, OSError) as exc:
+            if errors:
+                raise RuntimeError(f'{exc} Fallaron además los motores de Office: '
+                                   + '; '.join(errors)) from exc
+            raise
+
+    # Los .doc (97-2003) no contienen XML y no deben interpretarse como DOCX.
+    raise RuntimeError('Los archivos .doc antiguos necesitan Microsoft Word o LibreOffice. '
+                       'Si puedes, conviértelo a .docx y vuelve a importarlo. '
+                       + ('Detalles: ' + '; '.join(errors) if errors else ''))

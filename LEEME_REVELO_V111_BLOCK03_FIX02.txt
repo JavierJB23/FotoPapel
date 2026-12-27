@@ -1,0 +1,57 @@
+REVELO v1.11.0 — BLOCK 03 — FIX02
+Importación DOCX SIN Microsoft Word ni LibreOffice
+==================================================
+
+CAMBIOS
+1. El archivo revelo_word_import.py prefiere Word/LibreOffice si existe alguno,
+   y usa automáticamente el nuevo revelo_docx_builtin.py para .docx si no existen.
+2. El conversor integrado usa python-docx, Pillow y ReportLab, que YA aparecen en
+   requirements.txt de Revelo. No necesita Internet ni añadir programas al PC.
+3. Se mantiene la importación mediante el lector PDF habitual: páginas,
+   miniaturas, orden, vista previa y exportación.
+4. No se altera el Word original y no se ejecutan macros.
+5. En Windows, los posibles procesos auxiliares de Word/LibreOffice se inician
+   sin abrir una ventana negra de consola.
+6. Se actualiza una prueba anterior que esperaba erróneamente que TODO DOCX
+   sin Office tuviera que fallar, y se añaden cinco pruebas de regresión.
+
+LIMITACIONES HONESTAS
+- El motor integrado conserva normalmente párrafos, tamaños básicos, alineación,
+  negrita/cursiva, tablas sencillas, fotos incrustadas y saltos de página.
+- NO garantiza reproducción exacta de documentos Word complejos: cuadros de
+  texto, formularios avanzados, objetos flotantes, SmartArt y fuentes especiales
+  pueden verse diferentes. Comparar SIEMPRE la vista previa antes de imprimir.
+- El formato .doc antiguo (Word 97-2003) sigue necesitando Word o LibreOffice.
+  Para poder importarlo sin ellos debe convertirse previamente a .docx.
+- No se modifica la versión STABLE existente. FIX02 es CANDIDATA hasta validar.
+
+SUBIR A GITHUB (SOLO 4 ARCHIVOS .PY)
+- revelo_word_import.py                           (RAIZ: sustituir)
+- revelo_docx_builtin.py                          (RAIZ: nuevo)
+- tests/test_v111_fix01_word_y_ventana_estilos.py (TESTS: sustituir)
+- tests/test_v111_fix02_word_sin_office.py        (TESTS: nuevo)
+
+NO subir una carpeta envolvente. NO modificar main.py, ui_fix_v183.py,
+requirements.txt ni el workflow. NO borrar los archivos anteriores.
+
+VERIFICACIONES REALIZADAS ANTES DE LA ENTREGA
+- DOCX generado y convertido sin ejecutar Word/LibreOffice.
+- Dos páginas correctas con tabla, imagen, ñ, tildes y símbolo euro.
+- PDF de salida válido y texto extraíble.
+- El fichero DOCX de origen conservó su hash.
+- Un DOCX dañado se rechaza sin modificarlo.
+- Un DOC antiguo se rechaza con explicación cuando no hay motores compatibles.
+- La prueba de no arrancar PowerShell fue superada.
+- 7 pruebas específicas superadas localmente; 1 prueba de importación sobre el
+  repositorio completo requiere la ejecución de GitHub Actions.
+
+VERIFICAR MANUALMENTE EN WINDOWS
+[ ] GitHub Actions compila sin errores.
+[ ] Word .docx aparece en la selección y se puede arrastrar.
+[ ] Se importa .docx sin instalar Word ni LibreOffice.
+[ ] No aparece ventana negra de consola.
+[ ] Aparecen todas las páginas del DOCX.
+[ ] El texto, las imágenes y las tablas se muestran de forma aceptable.
+[ ] Se puede reordenar, previsualizar y exportar a PDF.
+[ ] Se conserva la importación existente de fotos/PDF y el QR bidireccional.
+[ ] Si se intenta .doc antiguo, el mensaje explica sus requisitos.

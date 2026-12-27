@@ -65,7 +65,7 @@ def test_word_error_when_no_engine_without_touching_original(monkeypatch,tmp_pat
     source.write_bytes(b'not a real document but never alter original')
     monkeypatch.setattr(word,'_libreoffice_binary',lambda:None)
     monkeypatch.setattr(word,'_word_via_com', lambda *_args: (_ for _ in ()).throw(RuntimeError('Word COM no disponible')))
-    with pytest.raises(RuntimeError,match='LibreOffice|Microsoft Word'):
+    with pytest.raises((ValueError,RuntimeError),match='Word|LibreOffice|DOCX|válido'):
         word.convert_word_to_pdf(source,tmp_path/'output')
     assert source.read_bytes()==b'not a real document but never alter original'
 
