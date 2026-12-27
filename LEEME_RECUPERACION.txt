@@ -1,0 +1,46 @@
+REVELO v1.11.0 — RECUPERACION DE ARCHIVOS ESENCIALES
+=======================================================
+
+CAUSA CONFIRMADA EN GITHUB:
+En el repositorio actual faltan cuatro archivos que existian en la ultima
+compilacion estable (#109, commit d7b3395d93500e9ae39104bc717ae754af45f7a1):
+
+  main.py
+  requirements.txt
+  icono.ico
+  compilar_en_windows.bat
+
+Sin requirements.txt, setup-python falla antes de instalar dependencias.
+Sin main.py ni icono.ico, tampoco podria compilarse el EXE.
+La revision v1.11.0 y sus modulos NUEVOS ya estan en GitHub: NO los sustituyas.
+
+PASOS (SIN EDITAR CODIGO):
+1. Descomprime este ZIP en una carpeta de Windows.
+2. Haz doble clic en "1_RECUPERAR_MAIN.cmd". Descarga main.py del commit
+   estable y verifica su identificador de contenido (SHA de Git).
+   Solo necesita conexion a Internet y PowerShell de Windows.
+3. Asegurate de ver estos 4 archivos en esa misma carpeta:
+       main.py, requirements.txt, icono.ico, compilar_en_windows.bat
+4. En https://github.com/JavierJB23/FotoPapel entra a la RAIZ del repositorio.
+   Pulsa Add file > Upload files; arrastra SOLO los cuatro archivos del punto 3.
+   No los metas en la carpeta tests, ni subas el .cmd ni el LEEME.
+5. Pulsa Commit changes. La compilacion debe iniciarse automaticamente.
+
+ALTERNATIVA SI NO QUIERES EJECUTAR EL .CMD:
+Descarga main.py desde este commit estable:
+https://github.com/JavierJB23/FotoPapel/blob/d7b3395d93500e9ae39104bc717ae754af45f7a1/main.py
+Pulsa Raw / Download raw file y guardalo con el nombre main.py (no .txt).
+Subelo junto a los otros 3 archivos de este ZIP.
+
+No se modifica el codigo del nuevo BLOCK 03, las pruebas existentes ni la
+configuracion del workflow. Esta reparacion restaura ficheros eliminados,
+exactamente como estaban en el estado estable verificado.
+
+Identificadores Git SHA1 esperados:
+ main.py                 c3c66fa761eb3e2ae8cfcf1517ede53351beefbc
+ requirements.txt        aec0f3426b915bf27ccde5880cfde78a48509206
+ icono.ico               fd46b37a29e88d1dfd3fbb2453c53ec71044ce9e
+ compilar_en_windows.bat 80d1984ec859f2e6b9849251e137c78c4cbeecfd
+
+Esta reparacion resuelve los archivos ausentes. No garantiza que todas las
+nuevas pruebas de la v1.11.0 pasen: eso lo comprobara GitHub Actions.
