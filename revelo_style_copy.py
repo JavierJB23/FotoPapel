@@ -113,6 +113,8 @@ def planned_styles(source, targets, choices, photo_edits, captions, backgrounds,
 
 
 def install(ReveloApp):
+    """Ventana con pie fijo y selección de destinos moderna (sin Listbox)."""
+
     def open_copy_styles(self, source_path=None):
         if self.is_busy:
             return
@@ -125,108 +127,214 @@ def install(ReveloApp):
         if previous is not None and previous.winfo_exists():
             previous.lift()
             previous.focus_set()
-            return
+            return previous
+
         source = source_path if source_path in photos else photos[0]
         dialog = tk.Toplevel(self.root)
         self._style_copy_window = dialog
         dialog.title('Revelo · Copiar y pegar estilos')
-        dialog.geometry('720x745')
-        dialog.minsize(640, 600)
         dialog.configure(bg=BG)
-        frame = tk.Frame(dialog, bg=BG, padx=26, pady=20)
-        frame.pack(fill='both', expand=True)
-        self._label(frame, 'COPIAR ESTILOS ENTRE FOTOGRAFÍAS', size=17,
-                    weight='bold').pack(anchor='w')
-        self._label(frame, 'Elige la foto de origen, marca las de destino y selecciona qué ajustes copiar. '
-                    'Las imágenes originales nunca se modifican.',
-                    size=10, color=MUTED, wraplength=650, justify='left').pack(anchor='w',pady=(7,15))
+        # Altura adaptada a la pantalla; el pie permanece fijo aunque haya scroll.
+        screen_h = max(600, dialog.winfo_screenheight())
+        screen_w = max(720, dialog.winfo_screenwidth())
+        width = min(830, max(660, screen_w - 100))
+        height = min(780, max(530, screen_h - 125))
+        dialog.geometry(f'{width}x{height}')
+        dialog.minsize(630, 490)
+
+        outer = tk.Frame(dialog, bg=BG, padx=22, pady=12)
+        outer.pack(fill='both', expand=True)
+
+        def close():
+            self._style_copy_window = None
+            if dialog.winfo_exists():
+                dialog.destroy()
+
+        # PRIMERO se reserva el pie: Pack nunca lo sacrifica al crecer el centro.
+        footer = tk.Frame(outer, bg=BG, height=65)
+        footer.pack(side='bottom', fill='x')
+        footer.pack_propagate(False)
+        tk.Frame(footer, bg='#326273', height=1).pack(fill='x', pady=(3, 10))
+        footer_actions = tk.Frame(footer, bg=BG)
+        footer_actions.pack(fill='x')
+
+        content_host = tk.Frame(outer, bg=BG)
+        content_host.pack(side='top', fill='both', expand=True)
+        scrollbar = tk.Scrollbar(content_host, orient='vertical', width=12,
+                                bg=PANEL, troughcolor=BG, activebackground=ACCENT)
+        scrollbar.pack(side='right', fill='y')
+        canvas = tk.Canvas(content_host, bg=BG, borderwidth=0,
+                           highlightthickness=0, yscrollcommand=scrollbar.set)
+        canvas.pack(side='left', fill='both', expand=True)
+        scrollbar.configure(command=canvas.yview)
+        body = tk.Frame(canvas, bg=BG, padx=5, pady=3)
+        body_id = canvas.create_window((0, 0), window=body, anchor='nw')
+        body.bind('<Configure>', lambda _e: canvas.configure(scrollregion=canvas.bbox('all')))
+        canvas.bind('<Configure>', lambda e: canvas.itemconfigure(body_id, width=e.width))
+
+        def wheel(event):
+            if event.delta:
+                canvas.yview_scroll(-1 if event.delta > 0 else 1, 'units')
+            elif getattr(event, 'num', None) in (4, 5):
+                canvas.yview_scroll(-1 if event.num == 4 else 1, 'units')
+            return 'break'
+        # Los binds locales no capturan el scroll de las demás ventanas.
+        def bind_scroll(widget):
+            widget.bind('<MouseWheel>', wheel, add='+')
+            widget.bind('<Button-4>', wheel, add='+')
+            widget.bind('<Button-5>', wheel, add='+')
+            for ch in widget.winfo_children():
+                bind_scroll(ch)
+
+        self._label(body, 'COPIAR ESTILOS ENTRE FOTOGRAFÍAS', size=16,
+                    weight='bold').pack(anchor='w', pady=(0, 5))
+        self._label(body, 'Elige una fotografía de origen, los destinos y los ajustes que quieres compartir. '
+                    'Los originales, los títulos y los textos no se modifican.',
+                    color=MUTED, size=10, wraplength=690, justify='left').pack(anchor='w', pady=(0, 14))
 
         def title_for(p):
             return self.path_labels.get(p, p.name)
-        source_area = tk.Frame(frame, bg=SURFACE, padx=14, pady=12)
-        source_area.pack(fill='x', pady=(0,11))
-        self._label(source_area, 'FOTOGRAFÍA DE ORIGEN', color=ACCENT,
+
+        source_area = tk.Frame(body, bg=SURFACE, padx=15, pady=11)
+        source_area.pack(fill='x', pady=(0, 11))
+        self._label(source_area, '01  ·  FOTOGRAFÍA DE ORIGEN', color=ACCENT,
                     weight='bold').pack(anchor='w')
-        options = [title_for(p) for p in photos]
-        source_idx = tk.IntVar(value=photos.index(source))
         from tkinter import ttk
-        selector = ttk.Combobox(source_area, state='readonly', values=[f'{i+1:02d} · {name}'
-                     for i,name in enumerate(options)], width=65)
-        selector.current(source_idx.get())
-        selector.pack(fill='x',pady=(8,0))
+        selector = ttk.Combobox(source_area, state='readonly',
+            values=[f'{i+1:02d} · {title_for(p)}' for i,p in enumerate(photos)],
+            font=('Segoe UI', 10))
+        selector.current(photos.index(source))
+        selector.pack(fill='x', pady=(8, 0), ipady=3)
 
-        targets_area=tk.Frame(frame, bg=SURFACE, padx=14, pady=12)
-        targets_area.pack(fill='both', expand=True, pady=(0,10))
-        self._label(targets_area, 'FOTOGRAFÍAS DE DESTINO', color=ACCENT,
-                    weight='bold').pack(anchor='w',pady=(0,7))
-        listing=tk.Listbox(targets_area, selectmode='multiple', exportselection=False,
-                           bg=PANEL, fg=TEXT, selectbackground='#236A6E',
-                           selectforeground='#FFFFFF', relief='flat', highlightthickness=0,
-                           font=('Segoe UI',10), height=7)
-        listing.pack(fill='both', expand=True)
-        current_destinations=[]
+        target_area = tk.Frame(body, bg=SURFACE, padx=15, pady=11)
+        target_area.pack(fill='x', pady=(0, 11))
+        target_top = tk.Frame(target_area, bg=SURFACE)
+        target_top.pack(fill='x', pady=(0, 8))
+        self._label(target_top, '02  ·  FOTOGRAFÍAS DE DESTINO', color=ACCENT,
+                    weight='bold').pack(side='left')
+        count_label = self._label(target_top, '0 seleccionadas', color=MUTED, size=9)
+        count_label.pack(side='right')
+        actions = tk.Frame(target_area, bg=SURFACE)
+        actions.pack(fill='x', pady=(0, 8))
+        dest_rows = tk.Frame(target_area, bg=SURFACE)
+        dest_rows.pack(fill='x')
+        selected = {}
+        current_destinations = []
+        destination_widgets = {}
+
+        def refresh_count(*_):
+            count = sum(bool(v.get()) for v in selected.values())
+            count_label.configure(text=f'{count} seleccionada' if count == 1 else f'{count} seleccionadas')
+            for p, widgets in list(destination_widgets.items()):
+                if not widgets[0].winfo_exists():
+                    continue
+                checked = bool(selected.get(p) and selected[p].get())
+                row, icon, caption = widgets
+                bg = '#20585C' if checked else PANEL
+                row.configure(bg=bg)
+                icon.configure(bg=ACCENT if checked else '#315266',
+                               fg=BG if checked else TEXT,
+                               text='✓' if checked else '+')
+                caption.configure(bg=bg, fg=TEXT)
+
+        def choose_all(value):
+            for v in selected.values():
+                v.set(value)
+            refresh_count()
+
+        self._button(actions, 'Seleccionar todas', lambda: choose_all(True),
+                     small=True).pack(side='left')
+        self._button(actions, 'Ninguna', lambda: choose_all(False),
+                     small=True).pack(side='left', padx=(9, 0))
+
         def refill(*_):
-            old = {current_destinations[i] for i in listing.curselection()
-                   if i<len(current_destinations)}
-            current_destinations.clear()
-            current_destinations.extend(p for p in photos if p != photos[selector.current()])
-            listing.delete(0,'end')
-            for p in current_destinations:
-                listing.insert('end',title_for(p))
+            old = {p for p,v in selected.items() if v.get()}
+            current_destinations[:] = [p for p in photos if p != photos[selector.current()]]
+            selected.clear()
+            destination_widgets.clear()
+            for ch in dest_rows.winfo_children():
+                ch.destroy()
             for i,p in enumerate(current_destinations):
-                if p in old: listing.selection_set(i)
+                selected[p] = tk.BooleanVar(value=p in old)
+                row = tk.Frame(dest_rows, bg=PANEL, padx=9, pady=6,
+                               highlightthickness=1, highlightbackground='#316176')
+                row.pack(fill='x', pady=(0, 5))
+                icon = tk.Label(row, font=('Segoe UI', 11, 'bold'), width=2,
+                                relief='flat', padx=6, pady=3)
+                icon.pack(side='left', padx=(0, 11))
+                caption = tk.Label(row, text=f'{i+1:02d}  {title_for(p)}',
+                                   font=('Segoe UI', 10), anchor='w',
+                                   justify='left', wraplength=570)
+                caption.pack(side='left', fill='x', expand=True, pady=3)
+                destination_widgets[p] = (row, icon, caption)
+                def toggle(_ev=None, path=p):
+                    selected[path].set(not selected[path].get())
+                    refresh_count()
+                for w in (row, icon, caption):
+                    w.bind('<Button-1>', toggle)
+                bind_scroll(row)
+            refresh_count()
+            canvas.yview_moveto(0)
         refill()
-        selector.bind('<<ComboboxSelected>>',refill)
-        choicesbar = tk.Frame(targets_area,bg=SURFACE)
-        choicesbar.pack(fill='x',pady=(6,0))
-        self._button(choicesbar,'Seleccionar todas',
-                     lambda:listing.selection_set(0,'end'),small=True).pack(side='left')
-        self._button(choicesbar,'Ninguna',
-                     lambda:listing.selection_clear(0,'end'),small=True).pack(side='left',padx=(8,0))
+        selector.bind('<<ComboboxSelected>>', refill)
 
-        fields=tk.Frame(frame,bg=SURFACE,padx=14,pady=10)
-        fields.pack(fill='x')
-        self._label(fields,'QUÉ AJUSTES COPIAR',color=ACCENT,
-                    weight='bold').pack(anchor='w',pady=(0,7))
-        enabled={}
-        for key in GROUPS:
-            value=tk.BooleanVar(value=(key in ('image','scale')))
-            enabled[key]=value
-            tk.Checkbutton(fields,text=LABELS[key],variable=value,
-                           bg=SURFACE,fg=TEXT,selectcolor=PANEL,
-                           activebackground=SURFACE,activeforeground=TEXT,
-                           font=('Segoe UI',10),anchor='w').pack(fill='x',pady=1)
+        fields = tk.Frame(body, bg=SURFACE, padx=15, pady=11)
+        fields.pack(fill='x', pady=(0, 10))
+        self._label(fields, '03  ·  QUÉ AJUSTES COPIAR', color=ACCENT,
+                    weight='bold').pack(anchor='w', pady=(0, 9))
+        choices_grid = tk.Frame(fields, bg=SURFACE)
+        choices_grid.pack(fill='x')
+        choices_grid.grid_columnconfigure(0, weight=1)
+        choices_grid.grid_columnconfigure(1, weight=1)
+        enabled = {}
+        for i,key in enumerate(GROUPS):
+            var = tk.BooleanVar(value=key in ('image','scale'))
+            enabled[key] = var
+            chk = tk.Checkbutton(choices_grid, text=LABELS[key], variable=var,
+                  indicatoron=False, relief='flat', borderwidth=0, highlightthickness=0,
+                  font=('Segoe UI', 9), anchor='w', padx=11, pady=9,
+                  bg=PANEL, fg=TEXT, selectcolor='#206663',
+                  activebackground='#245469', activeforeground=TEXT,
+                  cursor='hand2')
+            chk.grid(row=i//2, column=i%2, sticky='ew', padx=(0, 7) if i%2 == 0 else (7, 0), pady=4)
 
-        footer = tk.Frame(frame,bg=BG)
-        footer.pack(fill='x',pady=(15,0))
-        def close():
-            self._style_copy_window=None
-            if dialog.winfo_exists(): dialog.destroy()
+        status = self._label(footer_actions, 'Puedes desplazarte sin perder los botones.',
+                             color=MUTED, size=9)
+        status.pack(side='left', fill='x', expand=True)
+
         def apply():
-            picks=[current_destinations[i] for i in listing.curselection()]
-            groups={key for key,var in enabled.items() if var.get()}
+            picks = [p for p in current_destinations if selected[p].get()]
+            groups = {key for key, var in enabled.items() if var.get()}
             try:
-                source=photos[selector.current()]
-                edits,captions,backgrounds,layouts=planned_styles(source,picks,groups,
-                    self.photo_edits,self.captions,self.background_overrides,self.layout_items)
-                # Todas las comprobaciones se hacen antes de cambiar el estado.
-                self.photo_edits=edits
-                self.captions=captions
-                self.background_overrides=backgrounds
-                self.layout_items=layouts
+                source = photos[selector.current()]
+                edits, captions, backgrounds, layouts = planned_styles(source, picks, groups,
+                    self.photo_edits, self.captions, self.background_overrides, self.layout_items)
+                self.photo_edits = edits
+                self.captions = captions
+                self.background_overrides = backgrounds
+                self.layout_items = layouts
                 self.thumbnails.clear()
                 self.thumbnails_small.clear()
                 self.sheet_thumbnails.clear()
-                self.render_library();self.render_order()
+                self.render_library()
+                self.render_order()
                 if self.preview_window is not None and self.preview_window.winfo_exists():
                     self._show_preview_page()
                 self.feedback.set(f'✓ Estilos copiados a {len(picks)} fotografía(s).')
                 close()
             except (ValueError, OSError) as exc:
-                messagebox.showwarning('Copiar estilos',str(exc),parent=dialog)
-        self._button(footer,'Aplicar a las seleccionadas',apply,accent=True).pack(side='right')
-        self._button(footer,'Cancelar',close,small=True).pack(side='right',padx=(0,12))
-        dialog.protocol('WM_DELETE_WINDOW',close)
-        apply_window_skin(dialog,compact=True)
+                messagebox.showwarning('Copiar estilos', str(exc), parent=dialog)
+
+        self._button(footer_actions, 'Aplicar a las seleccionadas', apply,
+                     accent=True).pack(side='right')
+        self._button(footer_actions, 'Cancelar', close,
+                     small=True).pack(side='right', padx=(0, 10))
+
+        dialog.protocol('WM_DELETE_WINDOW', close)
+        dialog.bind('<Escape>', lambda _ev: close())
+        apply_window_skin(dialog, compact=True)
+        # Soporta el desplazamiento aunque la ventana sea pequeña.
+        bind_scroll(body)
         return dialog
+
     ReveloApp.open_copy_styles = open_copy_styles

@@ -88,3 +88,7 @@ _revelo_install_qr15(ReveloApp)
 def main():
 '''),
     ])
+
+    # BLOCK 03 FIX01: Word y arrastre, preservando los parches v1.11 previos.
+    from revelo_v111_fix01_patch import apply_fix01
+    apply_fix01(patch)

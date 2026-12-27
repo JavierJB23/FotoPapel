@@ -1,0 +1,58 @@
+REVELO v1.11.0 — BLOCK 03 — FIX01
+VENTANA COPIAR ESTILOS + IMPORTAR DOCUMENTOS WORD
+=========================================================
+
+BASE: v1.11.0 BLOCK03 compilada a partir de v1.10.0 FIX07 STABLE.
+NO se han modificado el QR, las reglas de fondos, el motor PDF ni el workflow.
+
+1. VENTANA COPIAR ESTILOS
+-------------------------
+- Cambia la Listbox nativa por tarjetas seleccionables de estilo Revelo.
+- Diseño moderno, etiquetas con contador de destinos y grupos de ajustes.
+- Zona central desplazable; botones Aplicar y Cancelar siempre anclados abajo.
+- Tamaño de ventana adaptado a la altura de la pantalla.
+- Mantiene la lógica previa de estilos, validación y aplicación atómica.
+
+2. IMPORTACIÓN WORD (.DOCX Y .DOC)
+----------------------------------
+- Nuevo filtro Word en Añadir fotos y arrastre desde el Explorador.
+- Convertir a PDF localmente EN SEGUNDO PLANO; cada página pasa por el
+  lector PDF de Revelo. No se modifican archivos originales.
+- Se prioriza Microsoft Word instalado en Windows; si falla, se intenta
+  LibreOffice si está instalado. Para preservar maquetación y tablas se
+  necesita alguno de esos motores de conversión; no se envía a la nube.
+- Si no están instalados, se muestra un error claro y los demás archivos
+  de la importación siguen funcionando.
+- Un Word ya importado no se duplica mientras permanezcan sus páginas.
+- El archivo Word de origen queda con su nombre visible en las páginas.
+
+3. PARA GITHUB (SIN EDITAR CÓDIGO)
+---------------------------------
+Extrae el ZIP. En el repositorio JavierJB23/FotoPapel:
+  Add file > Upload files > Commit changes.
+Sube SOLO los 4 .py de la raíz:
+  revelo_style_copy.py (sustituir)
+  revelo_v111_patch.py (sustituir)
+  revelo_v111_fix01_patch.py (añadir)
+  revelo_word_import.py (añadir)
+Y el archivo en la carpeta tests:
+  tests/test_v111_fix01_word_y_ventana_estilos.py
+NO vuelvas a subir ui_fix_v183.py ni cambies el workflow.
+NO es necesario subir este LEEME.
+
+4. COMPROBACIONES PREVIAS REALES
+-------------------------------
+- Módulos Python sintácticamente correctos.
+- Word real de dos páginas DOCX -> PDF con LibreOffice: OK.
+- Word .doc antiguo -> PDF con LibreOffice: OK.
+- Validación de formato original y datos no modificados: OK.
+- Captura y test de ventana Tk con pantalla pequeña y cabecera de
+  78px: Aplicar y Cancelar visibles, sin Listbox: OK.
+- Prueba de validación de anclajes y AST del bloque de importación: OK.
+- Pendiente: batería completa de GitHub Windows, y Word por COM
+  en el Windows del usuario. No se declara STABLE antes de probar.
+
+NOTA: Los runners estándar de GitHub Actions no tienen MS Word instalado;
+la prueba automática realiza mocks del convertidor para garantizar
+la integración y solo realiza la conversión real cuando está disponible
+LibreOffice. La prueba final Word/COM es manual en el PC del usuario.
