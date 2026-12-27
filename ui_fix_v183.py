@@ -728,3 +728,15 @@ for _revelo_target in (
 
 with _MAIN_FILE.open('a', encoding='utf-8') as _main:
     _main.write('\n# REVELO_V110_FIX06_FONDOS_SOLO_EDITOR_DE_FONDOS\n')
+
+
+# REVELO v1.11.0 — BLOCK 03 · Copiar estilos + QR móvil de 15 minutos.
+# Aplicar DESPUÉS de FIX07 sobre el checkout limpio, con anclajes únicos.
+from revelo_v111_patch import apply_v111 as _apply_v111
+_apply_v111(patch)
+
+# Validación sintáctica de la versión que compilará PyInstaller.
+for _v111_name in ('main.py', 'mobile_import.py', 'revelo_style_copy.py', 'revelo_qr15.py', 'revelo_v111_patch.py', 'tests/test_v111_styles_qr15.py'):
+    _revelo_ast.parse((Path(__file__).resolve().parent / _v111_name).read_text(encoding='utf-8'), filename=_v111_name)
+with _MAIN_FILE.open('a', encoding='utf-8') as _main:
+    _main.write('\n# REVELO_V111_ESTILOS_QR15_COMPLETADO\n')

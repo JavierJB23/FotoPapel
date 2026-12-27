@@ -1,0 +1,47 @@
+REVELO v1.11.0 — BLOCK 03 · Copiar y pegar estilos + QR móvil 15 min
+======================================================================
+
+BASE: v1.10.0 BLOCK02 FIX07 STABLE (GitHub Actions #109 superada).
+
+ARCHIVOS PARA SUBIR A GITHUB:
+  ui_fix_v183.py
+  revelo_v111_patch.py
+  revelo_style_copy.py
+  revelo_qr15.py
+  tests/test_v111_styles_qr15.py
+
+1. Descomprime este ZIP.
+2. GitHub > JavierJB23/FotoPapel > Add file > Upload files.
+3. Arrastra los cuatro .py de la raíz y la carpeta tests con su .py.
+4. Commit changes. No edites workflows ni otros archivos.
+5. Comprueba en Actions la prueba y creación de Revelo.exe.
+
+FUNCIONES:
+- Cada tarjeta fotográfica incluye «Copiar estilos…».
+- Escoge foto origen, destinos (clic para marcar varios sin pulsar Ctrl)
+  y grupos opcionales: ajustes de imagen, giros/recortes, escala,
+  tipografía/colores de pies de foto, fondo con opacidad y tamaño del
+  recuadro libre sin trasladar la posición.
+- La leyenda textual de cada destino se mantiene; nunca toca los archivos originales.
+- El QR de subida del móvil tiene selección de archivos y envío en dos botones
+  grandes del mismo tamaño, con tipografía/colores de Revelo.
+- Cuenta atrás: 15 minutos desde la apertura del QR, reutilizable para varias tandas.
+- Servidor local rechaza nuevas subidas al caducar (HTTP 410).
+- En el móvil desaparecen envío, selector y contador al caducar o desconectar;
+  aparecen «Tiempo agotado» o «Móvil desconectado» y total de recibidas.
+- En PC aparece contador y aviso al expirar; «Desconectar móvil» cierra la sesión.
+- La exportación PC -> móvil, los QR existentes y el resto de Revelo permanecen.
+
+VERIFICACIONES LOCALES REALIZADAS:
+- Sintaxis Python de todos los .py incluidos.
+- 6 pruebas de lógica/HTTP con una reconstrucción offline de dependencias
+  coincidentes; no equivale a testear todo el repositorio.
+- HTTP local: dos subidas, estado autenticado y caducidad real con rechazo 410.
+- GUI Tk local: copiar estilos a un destino, ventana de sesión y expiración.
+- HTML/JavaScript: sintaxis JS validada con Node, página abierta en Chromium
+  a tamaño iPhone y dimensiones iguales de ambos botones comprobadas.
+- Los anclajes del nuevo parche contrastados contra GitHub.
+- Versión de partida ui_fix_v183.py verificada por hash de blob Git.
+
+PENDIENTE: batería completa en GitHub Actions y prueba final con el iPhone.
+Por tanto NO declarar STABLE hasta validación del usuario.
